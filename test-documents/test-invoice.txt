@@ -1,0 +1,10 @@
+INVOICE #2025-001
+Date: January 15, 2025
+Amount Due: $1,234.56
+Vendor: Acme Corporation
+Payment Terms: Net 30
+
+Invoice for professional services rendered in December 2024.
+Please remit payment to the address below.
+
+Thank you for your business!

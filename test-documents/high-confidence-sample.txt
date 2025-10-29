@@ -1,0 +1,32 @@
+PURCHASE ORDER
+
+PO Number: PO-2024-001234
+Date: January 15, 2024
+Vendor: Acme Corporation
+Contact: John Smith (john.smith@acme.com)
+
+ITEMS:
+1. Office Supplies - $1,250.00
+2. Computer Equipment - $3,500.00
+3. Software Licenses - $2,000.00
+
+Subtotal: $6,750.00
+Tax (8%): $540.00
+Total: $7,290.00
+
+Payment Terms: NET 30
+Due Date: February 14, 2024
+
+Approved By: Jane Doe, Procurement Manager
+Approval Date: January 15, 2024
+
+Status: APPROVED
+
+Shipping Address:
+123 Business Street
+Suite 400
+San Francisco, CA 94102
+
+Notes: Standard procurement order. All items in stock and ready to ship.
+Expected delivery: January 22, 2024
+
