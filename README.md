@@ -1,6 +1,6 @@
 # Next.js + Inngest Realtime Example
 
-This is a [Next.js](https://nextjs.org/) project showcasing how to use [`@inngest/realtime`](https://npm.im/@inngest/realtime) with Inngest for real-time data streaming.
+This is [Next.js](https://nextjs.org/) project showcases how to use [`@inngest/realtime`](https://npm.im/@inngest/realtime) to display live updates of documents (texts, PDFs, images) analysis.
 
 ## Features
 
@@ -10,6 +10,14 @@ This is a [Next.js](https://nextjs.org/) project showcasing how to use [`@innges
 - Example pattern for real-time event handling
 
 ## Getting Started
+
+### Environment variables
+
+Copy the `.env.example` as `.env.local` and fill in a valid `OPENAI_API_KEY`:
+
+```bash
+cp .env.example .env.local
+```
 
 ### Clone the Repository
 
@@ -21,12 +29,18 @@ cd inngest-js/examples/realtime/next-realtime-hooks
 ### Install Dependencies
 
 ```bash
-npm install
-# or
-yarn install
-# or
 pnpm install
 ```
+
+### Setup your local SQLite database
+
+```bash
+pnpm run db:generate
+pnpm run db:migrate
+pnpm run db:seed # optional
+```
+
+You're app is ready to start!
 
 ### Start the Development Server
 
@@ -46,6 +60,14 @@ npx inngest-cli@latest dev
 
 Open [localhost:3000](http://localhost:3000) and click on the "Start" button to see the incoming realtime message appear.
 
+## DrizzleKit as your local database editor
+
+At anytime, open the Drizzle Studio to inspect your local SQLite database records by running:
+
+```bash
+npx drizzle-kit studio
+```
+
 ## Project Structure
 
 - `/app` - Next.js app router pages and components
@@ -53,60 +75,10 @@ Open [localhost:3000](http://localhost:3000) and click on the "Start" button to 
 - `/app/inngest` - Inngest function definitions
 - `/components` - React components including realtime examples
 
-## Key Concepts
-
-### Setting Up Inngest
-
-The project uses the Inngest client defined in `/app/inngest/client.ts`:
-
-```typescript
-import { Inngest } from "inngest";
-
-export const inngest = new Inngest({
-  id: "realtime-next-app",
-  // Additional config options here
-});
-```
-
-### Using Realtime Subscriptions
-
-The `@inngest/realtime` package provides hooks for subscribing to real-time data:
-
-```typescript
-import { useInngestSubscription } from "@inngest/realtime/hooks";
-import { inngest } from "./path-to-client";
-
-function MyComponent() {
-  const { data, latestData, state } = useInngestSubscription({
-    app: inngest,
-    token: {
-      channel: "my-channel",
-      topics: ["my-topic"],
-    },
-    enabled: true,
-  });
-
-  // Render with real-time data
-}
-```
-
-### Subscription Tokens
-
-To create subscription tokens for specific channels and topics:
-
-```typescript
-import { getSubscriptionToken } from "@inngest/realtime";
-
-const token = await getSubscriptionToken(inngest, {
-  channel: "my-channel",
-  topics: ["my-topic"],
-  // Optional filters, expiration, etc.
-});
-```
-
 ## Learn More
 
 - [Inngest Documentation](https://www.inngest.com/docs) - Learn about Inngest features and API
 - [Inngest Realtime Documentation](https://www.inngest.com/docs/features/realtime) - Learn about the realtime features
 - [Next.js Documentation](https://nextjs.org/docs) - Learn about Next.js features and API
+
 # Document-Processing
