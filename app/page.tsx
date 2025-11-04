@@ -6,17 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   FileText,
-  Upload,
   Clock,
   CheckCircle2,
   AlertCircle,
   Activity,
   TrendingUp,
 } from "lucide-react";
-import Link from "next/link";
 import { UploadWithMonitor } from "@/components/upload-with-monitor";
 import { NotificationBell } from "@/components/notification-bell";
 import { ReviewDrawer } from "@/components/review-drawer";
+import { AnalysisDrawer } from "@/components/analysis-drawer";
 
 interface DocumentStats {
   total: number;
@@ -53,12 +52,15 @@ export default function DashboardPage() {
   const [pendingDocs, setPendingDocs] = useState<PendingDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
-  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(null);
+  const [analysisDrawerOpen, setAnalysisDrawerOpen] = useState(false);
+  const [selectedDocumentId, setSelectedDocumentId] = useState<string | null>(
+    null
+  );
 
   useEffect(() => {
     fetchDashboardData();
     fetchPendingDocs();
-    
+
     // Refresh every 5 seconds
     const interval = setInterval(() => {
       fetchDashboardData();
@@ -70,15 +72,15 @@ export default function DashboardPage() {
   const fetchDashboardData = async () => {
     try {
       const response = await fetch("/api/documents/stats");
-      
+
       if (response.ok) {
         const data = await response.json();
-        
+
         // Update stats
         if (data.stats) {
           setStats(data.stats);
         }
-        
+
         // Update recent documents
         if (data.recentDocuments) {
           setRecentDocs(data.recentDocuments);
@@ -107,6 +109,10 @@ export default function DashboardPage() {
     setSelectedDocumentId(documentId);
     setReviewDrawerOpen(true);
   };
+  const openAnalysisDrawer = (documentId: string) => {
+    setSelectedDocumentId(documentId);
+    setAnalysisDrawerOpen(true);
+  };
 
   const handleReviewComplete = () => {
     // Refresh data after review is complete
@@ -121,7 +127,9 @@ export default function DashboardPage() {
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-2xl font-bold">Document Processing Dashboard</h1>
+              <h1 className="text-2xl font-bold">
+                Document Processing Dashboard
+              </h1>
               <p className="text-sm text-muted-foreground">
                 AI-powered analysis with human-in-the-loop review
               </p>
@@ -211,11 +219,15 @@ export default function DashboardPage() {
                           <FileText className="h-5 w-5 text-orange-600 dark:text-orange-400" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{doc.filename}</p>
+                          <p className="text-sm font-medium truncate">
+                            {doc.filename}
+                          </p>
                           <p className="text-xs text-muted-foreground">
-                            {doc.pendingReviewCount > 0 
-                              ? `${doc.pendingReviewCount} item${doc.pendingReviewCount !== 1 ? 's' : ''} need review`
-                              : 'Ready for review'}
+                            {doc.pendingReviewCount > 0
+                              ? `${doc.pendingReviewCount} item${
+                                  doc.pendingReviewCount !== 1 ? "s" : ""
+                                } need review`
+                              : "Ready for review"}
                           </p>
                         </div>
                       </div>
@@ -250,7 +262,9 @@ export default function DashboardPage() {
                 <div className="text-center py-8 text-muted-foreground">
                   <FileText className="h-12 w-12 mx-auto mb-3 opacity-50" />
                   <p className="font-medium">No documents yet</p>
-                  <p className="text-sm mt-1">Upload your first document to get started</p>
+                  <p className="text-sm mt-1">
+                    Upload your first document to get started
+                  </p>
                 </div>
               ) : (
                 <div className="space-y-3">
@@ -260,13 +274,18 @@ export default function DashboardPage() {
                       <div className="flex items-center gap-2 p-3 bg-orange-50 dark:bg-orange-950 border border-orange-200 dark:border-orange-800 rounded-lg">
                         <AlertCircle className="h-4 w-4 text-orange-600 dark:text-orange-400" />
                         <span className="text-orange-900 dark:text-orange-100">
-                          {stats.reviewRequired} document{stats.reviewRequired !== 1 ? 's' : ''} need{stats.reviewRequired === 1 ? 's' : ''} your review
+                          {stats.reviewRequired} document
+                          {stats.reviewRequired !== 1 ? "s" : ""} need
+                          {stats.reviewRequired === 1 ? "s" : ""} your review
                         </span>
-                        <Button 
-                          size="sm" 
-                          variant="outline" 
+                        <Button
+                          size="sm"
+                          variant="outline"
                           className="ml-auto"
-                          onClick={() => pendingDocs.length > 0 && openReviewDrawer(pendingDocs[0].id)}
+                          onClick={() =>
+                            pendingDocs.length > 0 &&
+                            openReviewDrawer(pendingDocs[0].id)
+                          }
                         >
                           Review Now
                         </Button>
@@ -280,32 +299,50 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </div>
-                  
+
                   {/* Recent Documents */}
                   {recentDocs.length > 0 && (
                     <div className="space-y-2 mt-4">
-                      <h3 className="text-sm font-medium text-muted-foreground mb-2">Recent Documents</h3>
+                      <h3 className="text-sm font-medium text-muted-foreground mb-2">
+                        Recent Documents
+                      </h3>
                       {recentDocs.map((doc) => (
-                        <div key={doc.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition-colors">
+                        <div
+                          key={doc.id}
+                          className={`flex items-center justify-between p-3 border rounded-lg hover:bg-accent transition-colors ${
+                            doc.status === "completed" ? "cursor-pointer" : ""
+                          }`}
+                          onClick={() =>
+                            doc.status === "completed" &&
+                            openAnalysisDrawer(doc.id)
+                          }
+                        >
                           <div className="flex items-center gap-3 flex-1 min-w-0">
                             <FileText className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium truncate">{doc.filename}</p>
+                              <p className="text-sm font-medium truncate">
+                                {doc.filename}
+                              </p>
                               <p className="text-xs text-muted-foreground">
-                                {doc.createdAt ? new Date(doc.createdAt).toLocaleString() : 'Unknown date'}
+                                {doc.createdAt
+                                  ? new Date(doc.createdAt).toLocaleString()
+                                  : "Unknown date"}
                               </p>
                             </div>
                           </div>
-                          <Badge 
+                          <Badge
                             variant={
-                              doc.status === 'completed' ? 'default' :
-                              doc.status === 'review_required' ? 'destructive' :
-                              doc.status === 'failed' ? 'destructive' :
-                              'secondary'
+                              doc.status === "completed"
+                                ? "default"
+                                : doc.status === "review_required"
+                                ? "destructive"
+                                : doc.status === "failed"
+                                ? "destructive"
+                                : "secondary"
                             }
                             className="flex-shrink-0"
                           >
-                            {doc.status.replace('_', ' ')}
+                            {doc.status.replace("_", " ")}
                           </Badge>
                         </div>
                       ))}
@@ -379,6 +416,12 @@ export default function DashboardPage() {
         open={reviewDrawerOpen}
         onOpenChange={setReviewDrawerOpen}
         onReviewComplete={handleReviewComplete}
+      />
+      {/* Analysis Drawer */}
+      <AnalysisDrawer
+        documentId={selectedDocumentId}
+        open={analysisDrawerOpen}
+        onOpenChange={setAnalysisDrawerOpen}
       />
     </div>
   );

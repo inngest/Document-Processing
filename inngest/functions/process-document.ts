@@ -1,12 +1,15 @@
 import { inngest } from "../index";
 import { documentChannel } from "../channels";
 import { db } from "@/db";
-import { documents, processingResults, reviewItems as reviewItemsTable } from "@/db/schema";
+import {
+  documents,
+  processingResults,
+  reviewItems as reviewItemsTable,
+} from "@/db/schema";
 import { eq } from "drizzle-orm";
 import {
   extractTextFromDocument,
   analyzeDocument,
-  needsHumanReview,
   mergeReviewDecisions,
   getReviewSummary,
 } from "@/lib/ai";
@@ -14,7 +17,7 @@ import { createProcessingResultId } from "@/db/utils";
 
 /**
  * Document processing workflow with real AI-powered analysis
- * 
+ *
  * Flow:
  * 1. Extract text from document (OCR for images, parsing for PDFs)
  * 2. Analyze with AI SDK (entities, classification, sentiment)
@@ -30,7 +33,14 @@ export const processDocument = inngest.createFunction(
   { event: "document.uploaded" },
   // @ts-expect-error - publish is added by realtimeMiddleware
   async ({ event, step, publish }) => {
-    const { documentId, filename, mimeType, filePath, documentType, customInstructions } = event.data;
+    const {
+      documentId,
+      filename,
+      mimeType,
+      filePath,
+      documentType,
+      customInstructions,
+    } = event.data;
 
     // Step 1: Send initial status update
     await step.run("publish-upload-complete", async () => {
@@ -71,16 +81,10 @@ export const processDocument = inngest.createFunction(
     await step.sleep("show-extracting-status", "2s");
 
     // Step 4: Extract text from document
-    const extractedText = await step.run(
-      "extract-text",
-      async () => {
-        const { text, confidence } = await extractTextFromDocument(
-          filePath,
-          mimeType
-        );
-        return text 
-      }
-    );
+    const extractedText = await step.run("extract-text", async () => {
+      const { text } = await extractTextFromDocument(filePath, mimeType);
+      return text;
+    });
 
     // Step 5: Publish analyzing status
     await step.run("publish-analyzing-status", async () => {
@@ -90,7 +94,7 @@ export const processDocument = inngest.createFunction(
           progress: 50,
           timestamp: new Date().toISOString(),
           message: "Running AI-powered analysis...",
-        })  
+        })
       );
     });
 
@@ -101,7 +105,7 @@ export const processDocument = inngest.createFunction(
     const analysisResult = await step.run("ai-analysis", async () => {
       try {
         const result = await analyzeDocument(
-          extractedText, 
+          extractedText,
           filename,
           documentType,
           customInstructions
@@ -109,11 +113,14 @@ export const processDocument = inngest.createFunction(
         return result;
       } catch (firstError) {
         console.error("AI analysis error (first attempt):", firstError);
-        
+
         // Publish error status
         publish(
           documentChannel(documentId).error({
-            error: firstError instanceof Error ? firstError.message : "AI analysis failed - Retrying...",
+            error:
+              firstError instanceof Error
+                ? firstError.message
+                : "AI analysis failed - Retrying...",
             timestamp: new Date().toISOString(),
             recoverable: true,
           })
@@ -123,18 +130,18 @@ export const processDocument = inngest.createFunction(
         console.log("Retrying AI analysis with simpler prompt...");
         try {
           const result = await analyzeDocument(
-            extractedText, 
+            extractedText,
             filename,
             "general", // Use general template
-            undefined  // No custom instructions
+            undefined // No custom instructions
           );
           return result;
         } catch (secondError) {
           console.error("AI analysis error (second attempt):", secondError);
-          
+
           // If both attempts fail, return a minimal fallback result
           console.warn("All AI analysis attempts failed, using fallback...");
-          
+
           publish(
             documentChannel(documentId).error({
               error: "AI analysis failed, using basic fallback",
@@ -142,7 +149,7 @@ export const processDocument = inngest.createFunction(
               recoverable: false,
             })
           );
-          
+
           // Return minimal analysis that will pass validation
           return {
             analysis: {
@@ -159,28 +166,35 @@ export const processDocument = inngest.createFunction(
                 confidence: 0.1,
                 reasoning: "AI analysis failed",
               },
-              summary: "Document uploaded successfully but AI analysis encountered errors. Manual review required.",
+              summary:
+                "Document uploaded successfully but AI analysis encountered errors. Manual review required.",
               keyPoints: ["AI analysis failed", "Manual review required"],
               overallConfidence: 0.1,
             },
             needsReview: true,
-            reviewItems: [{
-              id: "manual-review-required",
-              type: "classification" as const,
-              originalValue: null,
-              aiSuggestion: {
-                type: "other" as const,
-                confidence: 0.1,
-                categories: [],
-                reasoning: "AI analysis failed",
+            reviewItems: [
+              {
+                id: `${documentId}-manual-review-required`,
+                type: "classification" as const,
+                originalValue: null,
+                aiSuggestion: {
+                  type: "other" as const,
+                  confidence: 0.1,
+                  categories: [],
+                  reasoning: "AI analysis failed",
+                },
+                confidenceScore: 0.1,
+                reason: "AI analysis failed - manual classification required",
+                explanation:
+                  "The AI analysis encountered technical errors and could not process this document automatically. Please manually review and classify this document.",
+                whatToLookFor:
+                  "Review the entire document and determine its type, purpose, and key information.",
+                suggestedAction:
+                  "Manually classify and extract information from this document",
+                exampleCorrection:
+                  "Provide document type (invoice, contract, etc.) and key details",
               },
-              confidenceScore: 0.1,
-              reason: "AI analysis failed - manual classification required",
-              explanation: "The AI analysis encountered technical errors and could not process this document automatically. Please manually review and classify this document.",
-              whatToLookFor: "Review the entire document and determine its type, purpose, and key information.",
-              suggestedAction: "Manually classify and extract information from this document",
-              exampleCorrection: "Provide document type (invoice, contract, etc.) and key details",
-            }],
+            ],
           };
         }
       }
@@ -281,28 +295,31 @@ export const processDocument = inngest.createFunction(
       });
 
       // Merge human review decisions with AI analysis
-      const mergedAnalysis = await step.run("merge-review-decisions", async () => {
-        const merged = mergeReviewDecisions(
-          analysisResult.analysis,
-          reviewedItems
-        );
+      const mergedAnalysis = await step.run(
+        "merge-review-decisions",
+        async () => {
+          const merged = mergeReviewDecisions(
+            analysisResult.analysis,
+            reviewedItems
+          );
 
-        // Get review summary for reporting
-        const summary = getReviewSummary(reviewedItems);
+          // Get review summary for reporting
+          const summary = getReviewSummary(reviewedItems);
 
-        return {
-          ...merged,
-          reviewMetadata: {
-            reviewCompleted: true,
-            reviewedAt: new Date().toISOString(),
-            totalReviewItems: summary.total,
-            approved: summary.approved,
-            rejected: summary.rejected,
-            corrected: summary.corrected,
-            confidenceImprovement: summary.avgConfidenceImprovement,
-          },
-        };
-      });
+          return {
+            ...merged,
+            reviewMetadata: {
+              reviewCompleted: true,
+              reviewedAt: new Date().toISOString(),
+              totalReviewItems: summary.total,
+              approved: summary.approved,
+              rejected: summary.rejected,
+              corrected: summary.corrected,
+              confidenceImprovement: summary.avgConfidenceImprovement,
+            },
+          };
+        }
+      );
 
       // Update final results with merged analysis
       await step.run("update-with-review", async () => {
@@ -327,8 +344,9 @@ export const processDocument = inngest.createFunction(
 
       // For documents that didn't need review, store the analysis as final
       // (For reviewed documents, finalResults was already updated with merged data)
-      const needsUpdate = !analysisResult.needsReview || analysisResult.reviewItems.length === 0;
-      
+      const needsUpdate =
+        !analysisResult.needsReview || analysisResult.reviewItems.length === 0;
+
       if (needsUpdate) {
         await db
           .update(processingResults)
@@ -345,18 +363,18 @@ export const processDocument = inngest.createFunction(
           .where(eq(processingResults.documentId, documentId));
       } else {
         // Just add completion timestamp to already-merged results
-         // Publish completion status
-    await step.run("publish-almost-completed", async () => {
-        await publish(
-          documentChannel(documentId).status({
-            status: "almost_completed",
-            progress: 75,
-            timestamp: new Date().toISOString(),
-            message: "Processing completed successfully!",
-          })
-        );
-      });
-      
+        // Publish completion status
+        await step.run("publish-almost-completed", async () => {
+          await publish(
+            documentChannel(documentId).status({
+              status: "almost_completed",
+              progress: 75,
+              timestamp: new Date().toISOString(),
+              message: "Processing completed successfully!",
+            })
+          );
+        });
+
         const currentResults = await db
           .select()
           .from(processingResults)
@@ -376,10 +394,6 @@ export const processDocument = inngest.createFunction(
         }
       }
     });
-
-
-   
-
 
     // Publish completion status
     await step.run("publish-completed", async () => {
@@ -405,4 +419,3 @@ export const processDocument = inngest.createFunction(
     });
   }
 );
-
