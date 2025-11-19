@@ -2,6 +2,6 @@ import { realtimeMiddleware } from "@inngest/realtime/middleware";
 import { Inngest } from "inngest";
 
 export const inngest = new Inngest({
-    id: "realtime-hitl-next-app",
-    middleware: [realtimeMiddleware()],
-  }); 
+  id: "realtime-hitl-next-app",
+  middleware: [realtimeMiddleware()],
+});

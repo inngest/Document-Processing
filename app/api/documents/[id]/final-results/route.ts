@@ -8,17 +8,17 @@ import { eq } from "drizzle-orm";
  * This is the "end result" - what you'd use in other systems
  */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const documentId = params.id;
+    const { id } = await params;
 
     // Get document info
     const doc = await db
       .select()
       .from(documents)
-      .where(eq(documents.id, documentId))
+      .where(eq(documents.id, id))
       .limit(1);
 
     if (!doc || doc.length === 0) {
@@ -32,7 +32,7 @@ export async function GET(
     const results = await db
       .select()
       .from(processingResults)
-      .where(eq(processingResults.documentId, documentId))
+      .where(eq(processingResults.documentId, id))
       .limit(1);
 
     if (!results || results.length === 0) {
@@ -55,14 +55,28 @@ export async function GET(
 
       // Extracted and human-verified data
       entities: {
-        people: finalResults?.entities?.filter((e: any) => e.type === "person") || [],
-        organizations: finalResults?.entities?.filter((e: any) => e.type === "organization") || [],
-        dates: finalResults?.entities?.filter((e: any) => e.type === "date") || [],
-        amounts: finalResults?.entities?.filter((e: any) => e.type === "amount") || [],
-        emails: finalResults?.entities?.filter((e: any) => e.type === "email") || [],
-        phones: finalResults?.entities?.filter((e: any) => e.type === "phone") || [],
-        invoiceNumbers: finalResults?.entities?.filter((e: any) => e.type === "invoice_number") || [],
-        contractNumbers: finalResults?.entities?.filter((e: any) => e.type === "contract_number") || [],
+        people:
+          finalResults?.entities?.filter((e: any) => e.type === "person") || [],
+        organizations:
+          finalResults?.entities?.filter(
+            (e: any) => e.type === "organization"
+          ) || [],
+        dates:
+          finalResults?.entities?.filter((e: any) => e.type === "date") || [],
+        amounts:
+          finalResults?.entities?.filter((e: any) => e.type === "amount") || [],
+        emails:
+          finalResults?.entities?.filter((e: any) => e.type === "email") || [],
+        phones:
+          finalResults?.entities?.filter((e: any) => e.type === "phone") || [],
+        invoiceNumbers:
+          finalResults?.entities?.filter(
+            (e: any) => e.type === "invoice_number"
+          ) || [],
+        contractNumbers:
+          finalResults?.entities?.filter(
+            (e: any) => e.type === "contract_number"
+          ) || [],
       },
 
       // Document classification
@@ -105,4 +119,3 @@ export async function GET(
     );
   }
 }
-

@@ -7,7 +7,7 @@ import { eq, and, isNull } from "drizzle-orm";
  * Get review items for a document
  */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
@@ -32,10 +32,7 @@ export async function GET(
       .select()
       .from(reviewItems)
       .where(
-        and(
-          eq(reviewItems.documentId, id),
-          isNull(reviewItems.humanDecision)
-        )
+        and(eq(reviewItems.documentId, id), isNull(reviewItems.humanDecision))
       );
 
     return NextResponse.json({
@@ -54,4 +51,3 @@ export async function GET(
     );
   }
 }
-

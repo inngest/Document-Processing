@@ -1,9 +1,10 @@
 import { readFile } from "fs/promises";
 import { getFullFilePath } from "@/lib/file-storage";
+import { PDFParse } from "pdf-parse";
 
 /**
  * Extract text from various document types
- * 
+ *
  * Note: This is a simplified implementation.
  * For production, you'd want to use:
  * - pdf-parse for PDFs
@@ -39,7 +40,9 @@ export async function extractTextFromDocument(
   } catch (error) {
     console.error("Text extraction error:", error);
     throw new Error(
-      `Failed to extract text: ${error instanceof Error ? error.message : "Unknown error"}`
+      `Failed to extract text: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
     );
   }
 }
@@ -52,7 +55,7 @@ async function extractTextFromPlainText(
 ): Promise<{ text: string; confidence: number }> {
   const buffer = await readFile(filePath);
   const text = buffer.toString("utf-8");
-  
+
   return {
     text,
     confidence: 1.0, // Plain text is always 100% confident
@@ -61,7 +64,7 @@ async function extractTextFromPlainText(
 
 /**
  * Extract text from PDFs
- * 
+ *
  * TODO: Implement actual PDF parsing
  * For now, returns a placeholder
  */
@@ -69,34 +72,34 @@ async function extractTextFromPDF(
   filePath: string
 ): Promise<{ text: string; confidence: number }> {
   // For production, use pdf-parse or similar:
-  // const pdf = require('pdf-parse');
-  // const dataBuffer = await readFile(filePath);
-  // const data = await pdf(dataBuffer);
-  // return { text: data.text, confidence: 0.95 };
+  const dataBuffer = await readFile(filePath);
+  const parser = new PDFParse({ data: dataBuffer });
+  const result = await parser.getText();
+  return { text: result.text, confidence: 0.95 };
 
-  console.log("PDF extraction not yet implemented, using placeholder");
-  
-  return {
-    text: `[PDF Content Placeholder]
-    
-This is a simulated PDF text extraction.
-In production, this would use a library like pdf-parse to extract actual text.
+  //   console.log("PDF extraction not yet implemented, using placeholder");
 
-Sample content:
-- Document type: Invoice/Contract/Report
-- Date: 2025-01-15
-- Amount: $1,234.56
-- Company: Acme Corp
-- Reference: INV-2025-001
+  //   return {
+  //     text: `[PDF Content Placeholder]
 
-The actual implementation would parse the real PDF content.`,
-    confidence: 0.8, // Lower confidence for placeholder
-  };
+  // This is a simulated PDF text extraction.
+  // In production, this would use a library like pdf-parse to extract actual text.
+
+  // Sample content:
+  // - Document type: Invoice/Contract/Report
+  // - Date: 2025-01-15
+  // - Amount: $1,234.56
+  // - Company: Acme Corp
+  // - Reference: INV-2025-001
+
+  // The actual implementation would parse the real PDF content.`,
+  //     confidence: 0.8, // Lower confidence for placeholder
+  //   };
 }
 
 /**
  * Extract text from images using OCR
- * 
+ *
  * TODO: Implement actual OCR
  * For now, returns a placeholder
  */
@@ -109,7 +112,7 @@ async function extractTextFromImage(
   // return { text, confidence: 0.85 };
 
   console.log("OCR not yet implemented, using placeholder");
-  
+
   return {
     text: `[Image OCR Placeholder]
     
@@ -154,4 +157,3 @@ export function calculateExtractionConfidence(
 
   return Math.min(confidence, 1.0);
 }
-

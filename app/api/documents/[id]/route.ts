@@ -7,16 +7,16 @@ import { eq } from "drizzle-orm";
  * Get document metadata by ID
  */
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
-    const documentId = params.id;
+    const { id } = await params;
 
     const doc = await db
       .select()
       .from(documents)
-      .where(eq(documents.id, documentId))
+      .where(eq(documents.id, id))
       .limit(1);
 
     if (!doc || doc.length === 0) {
@@ -41,4 +41,3 @@ export async function GET(
     );
   }
 }
-
